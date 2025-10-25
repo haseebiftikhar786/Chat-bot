@@ -1,0 +1,38 @@
+import { NextResponse } from "next/server";
+import Groq from "groq-sdk";
+
+
+const groq = new Groq({ apiKey: process.env.GROQ_API_KEY});
+
+export async function POST(request: Request) {
+    try {
+  const { message } = await request.json();
+
+  if (!message) {
+    return NextResponse.json(
+        { error: "Message is required" },
+         { status: 400 }
+        );
+    }
+
+    const chatCompletion = await groq.chat.completions.create({
+        messages: [
+            {
+                role: "user",
+                content: message,
+            },
+        ],
+        model: "openai/gpt-oss-120b",
+    });
+
+    const responseMessage = chatCompletion.choices[0]?.message?.content || "No response from llama";
+
+    return NextResponse.json({ response: responseMessage });
+} catch (error) {
+    console.error("Error in chat api:", error);
+    return NextResponse.json(
+        { error: error instanceof Error ? error.message : "An unexpected error occurred" },
+        { status: 500 }
+    );
+}
+}
